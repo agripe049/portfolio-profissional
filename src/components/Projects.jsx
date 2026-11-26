@@ -238,7 +238,8 @@ function ProjectCard({ project, onOpen }) {
             variants={item}
             whileHover={{ y: -4 }}
             transition={{ duration: 0.25 }}
-            className="project-card flex flex-col min-w-0 overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(20,32,27,0.06),0_16px_36px_-26px_rgba(16,59,46,0.4)] hover:shadow-[0_1px_2px_rgba(20,32,27,0.06),0_28px_50px_-28px_rgba(16,59,46,0.5)] transition-shadow duration-300"
+            onClick={() => onOpen(project)}
+            className="project-card cursor-pointer flex flex-col min-w-0 overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(20,32,27,0.06),0_16px_36px_-26px_rgba(16,59,46,0.4)] hover:shadow-[0_1px_2px_rgba(20,32,27,0.06),0_28px_50px_-28px_rgba(16,59,46,0.5)] transition-shadow duration-300"
         >
             <div className="bg-[#E9EFEA] px-3.5 pt-3.5">
                 <BrowserFrame label={label} className="rounded-t-[10px]">
@@ -264,7 +265,7 @@ function ProjectCard({ project, onOpen }) {
                 <StackChips stack={project.stack} />
 
                 <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line">
-                    <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1.5">
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1.5" onClick={(e) => e.stopPropagation()}>
                         {project.demo && <a href={project.demo} target="_blank" rel="noreferrer" className={linkClasses}>Ver site</a>}
                         {project.repo && <a href={project.repo} target="_blank" rel="noreferrer" className={linkClasses}>Ver código</a>}
                         {!project.demo && !project.repo && project.post && (
@@ -273,7 +274,6 @@ function ProjectCard({ project, onOpen }) {
                     </div>
                     <button
                         type="button"
-                        onClick={() => onOpen(project)}
                         className="mt-1.5 px-3.5 py-2.5 rounded-[10px] bg-bg font-body text-sm font-semibold text-text hover:bg-[#E3EEE5] transition-colors"
                     >
                         Detalhes
@@ -375,13 +375,13 @@ function ProjectModal({ project, onClose }) {
                                 controls
                                 playsInline
                                 preload="metadata"
-                                className="w-full aspect-[16/11] object-cover"
+                                className="w-full h-auto"
                             />
                         ) : (
                             <img
                                 src={project.image}
                                 alt={`Tela do projeto ${project.client}`}
-                                className="w-full aspect-[16/11] object-cover object-left-top"
+                                className="w-full h-auto"
                             />
                         )}
                     </BrowserFrame>

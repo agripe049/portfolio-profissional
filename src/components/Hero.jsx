@@ -6,6 +6,8 @@ import barbeariaMob from "../assets/barbearia-mob.webp";
 import cineMob from "../assets/cine-mob.webp";
 import psaMob from "../assets/psa-mob.webp";
 
+const WHATSAPP_MESSAGE = encodeURIComponent("Olá Matheus! Vi seu portfólio e gostaria de conversar.")
+
 const SOCIALS = [
   {
     label: "GitHub",
@@ -23,6 +25,13 @@ const SOCIALS = [
         <circle cx="5" cy="4" r="2" />
         <path d="M11 9h3.6v1.9h.05c.5-.9 1.75-1.9 3.6-1.9 3.85 0 4.75 2.4 4.75 5.6V21h-4v-5.6c0-1.35 0-3.1-1.95-3.1-1.95 0-2.25 1.45-2.25 3v5.7h-4V9z" />
       </>
+    ),
+  },
+  {
+    label: "WhatsApp",
+    href: `https://wa.me/5544998995803?text=${WHATSAPP_MESSAGE}`,
+    icon: (
+      <path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm5.8 14.2c-.25.7-1.4 1.3-2.1 1.4-.55.1-1.25.15-4-.85-3.35-1.25-5.5-4.65-5.7-4.9-.15-.25-1.35-1.8-1.35-3.4s.85-2.4 1.15-2.7c.3-.3.65-.4.85-.4h.65c.2 0 .5-.05.75.6l.9 2.2c.1.25.15.4 0 .65-.1.25-.2.4-.35.6-.2.2-.35.4-.15.75.6 1 1.3 1.8 2.2 2.5 1 .8 1.4.9 1.7.9.25 0 .4-.1.6-.3l.85-1c.2-.25.45-.2.75-.1l1.95.95c.25.1.4.2.45.3.05.15.05.65-.2 1.35z" />
     ),
   },
 ];
@@ -183,7 +192,7 @@ const Hero = () => {
             />
             <p className="font-body">
               <strong className="block font-display font-semibold text-text">Matheus Agripe</strong>
-              <span className="text-sm text-textdim">Desenvolvedor full stack no interior do Paraná</span>
+              <span className="text-sm text-textdim">Desenvolvedor Full Stack</span>
             </p>
           </motion.div>
 

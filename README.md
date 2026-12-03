@@ -7,7 +7,6 @@ Portfólio pessoal de desenvolvedor full stack, com projetos reais feitos para n
 - **Início**: apresentação, stack e links (GitHub, LinkedIn, WhatsApp)
 - **Projetos**: cards com capa e modal de detalhes de cada sistema
 - **Sobre**: quem sou e as tecnologias que uso
-- **Contato**: formulário que envia e-mail via EmailJS
 
 ## Tecnologias
 

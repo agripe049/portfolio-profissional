@@ -1,9 +1,7 @@
 import { projects } from "../data/projects";
-import { motion, AnimatePresence } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLenis } from "./SmoothScroll";
-
-
 
 const container = {
     hidden: {},
@@ -17,270 +15,209 @@ const item = {
     show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
 };
 
-// Cor de cada etiqueta de tipo
-const TAG_STYLES = {
-    "Full stack": "bg-accent text-white",
-    "Sistema de gestão": "bg-[#EEF4DD] text-[#4A6316]",
-    "Estudo": "bg-surface text-textdim border border-line",
-};
-const DEFAULT_TAG = "bg-[#E3EEE5] text-[#165641]";
+// Esteira: os projetos aparecem duas vezes, para ela nunca ficar vazia
+const CARDS = [...projects, ...projects];
+const TOTAL = CARDS.length;
+const GROWTH = 1.29;   // quanto cada card cresce em relação ao anterior
+const SPEED = 0.2;     // quantos cards a esteira anda por segundo
 
-const STATUS = {
-    live: { label: "No ar", dot: "bg-[#2E9E6A] shadow-[0_0_0_3px_rgba(46,158,106,0.18)]" },
-    internal: { label: "Uso interno", dot: "bg-[#9AA6A0]" },
-};
+// Mantém a posição sempre entre 0 e TOTAL, para a esteira dar a volta
+const wrap = (u) => ((u % TOTAL) + TOTAL) % TOTAL;
 
-// Ícones das camadas da arquitetura
-const LAYER_ICONS = {
-    screen: (
-        <>
-            <rect x="3" y="4" width="18" height="12" rx="2" />
-            <path d="M8 20h8M12 16v4" />
-        </>
-    ),
-    server: (
-        <>
-            <rect x="4" y="3" width="16" height="7" rx="1.5" />
-            <rect x="4" y="14" width="16" height="7" rx="1.5" />
-            <path d="M8 6.5h.01M8 17.5h.01" />
-        </>
-    ),
-    database: (
-        <>
-            <ellipse cx="12" cy="5.5" rx="7" ry="2.5" />
-            <path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" />
-        </>
-    ),
-};
-
-const linkClasses =
-    "font-body text-sm font-semibold text-[#165641] underline decoration-[#1F6F54]/35 underline-offset-4 hover:decoration-accent transition-colors";
-
-function Tag({ children }) {
-    return (
-        <span className={`inline-block px-2.5 py-1.5 rounded-full font-body text-xs font-semibold leading-none whitespace-nowrap ${TAG_STYLES[children] ?? DEFAULT_TAG}`}>
-            {children}
-        </span>
-    );
-}
-
-function StatusBadge({ status }) {
-    const s = STATUS[status];
-    if (!s) return null;
-    return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-surface border border-line font-body text-xs font-semibold leading-none text-textdim whitespace-nowrap">
-            <i className={`w-[7px] h-[7px] rounded-full ${s.dot}`} />
-            {s.label}
-        </span>
-    );
-}
-
-function StackChips({ stack }) {
-    return (
-        <ul className="flex flex-wrap gap-1.5">
-            {stack.map((t) => (
-                <li key={t} className="px-2 py-1 rounded-md bg-surface border border-line font-body text-xs font-medium text-textdim">
-                    {t}
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-function ProjectLinks({ project }) {
-    const links = [
-        project.demo && { label: "Acessar projeto", href: project.demo },
-        project.repo && { label: "Ver código", href: project.repo },
-        project.post && { label: "Post no LinkedIn", href: project.post },
-    ].filter(Boolean);
-
-    return (
-        <div className="flex flex-wrap gap-x-5 gap-y-2.5">
-            {links.map((l) => (
-                <a key={l.label} href={l.href} target="_blank" rel="noreferrer" className={linkClasses}>
-                    {l.label}
-                </a>
-            ))}
-        </div>
-    );
-}
-
-// Moldura de navegador com o endereço do site em cima da imagem
-function BrowserFrame({ label, children, className = "" }) {
-    return (
-        <div className={`overflow-hidden bg-surface shadow-[0_10px_24px_-16px_rgba(16,59,46,0.4)] ${className}`}>
-            <div className="flex items-center gap-[7px] px-3 py-2 bg-[#F4F7F4] border-b border-line font-body text-xs text-textdim">
-                <i className="w-2 h-2 rounded-full bg-text/15 shrink-0" />
-                <i className="w-2 h-2 rounded-full bg-text/15 shrink-0" />
-                <i className="w-2 h-2 rounded-full bg-text/15 shrink-0" />
-                <span className="ml-1.5 truncate">{label}</span>
-            </div>
-            {children}
-        </div>
-    );
-}
-
-// Capa do card. Com uma imagem da página inteira (scroll), ela rola até o fim ao passar o mouse.
-function ProjectShot({ src, alt, scroll }) {
-    const boxRef = useRef(null);
-    const imgRef = useRef(null);
+function ProjectsBelt({ onOpen, paused }) {
+    const beltRef = useRef(null);
+    const cardRefs = useRef([]);
+    const reduceMotion = useReducedMotion();
+    // Estado da animação fica numa ref: muda a cada quadro e não precisa re-renderizar o React
+    const motionState = useRef({
+        pos: 0, cardWidth: 560, beltWidth: 1200,
+        dragging: false, moved: 0, startX: 0, startPos: 0,
+        tween: null, resumeAt: 0, visible: true, paused: false,
+    });
 
     useEffect(() => {
-        if (!scroll) return;
-        const box = boxRef.current;
-        const img = imgRef.current;
+        motionState.current.paused = paused;
+    }, [paused]);
 
-        // Calcula quanto a imagem precisa subir e quanto tempo leva pra isso
+    // useLayoutEffect posiciona os cards antes da primeira pintura, sem "piscar" empilhados
+    useLayoutEffect(() => {
+        const belt = beltRef.current;
+        const s = motionState.current;
+        let frame;
+        let last = performance.now();
+
         function measure() {
-            const distance = img.offsetHeight - box.clientHeight;
-            if (distance <= 0) return;
-            box.style.setProperty("--shift", `${-distance}px`);
-            box.style.setProperty("--duration", `${Math.min(10, Math.max(2.5, distance / 260))}s`);
+            s.beltWidth = belt.clientWidth;
+            s.cardWidth = Math.min(580, s.beltWidth * 0.78);
+            belt.style.setProperty("--card-w", `${s.cardWidth}px`);
         }
 
-        const observer = new ResizeObserver(measure);
-        observer.observe(box);
-        observer.observe(img);
-        return () => observer.disconnect();
-    }, [scroll]);
+        // Calcula posição, tamanho e transparência de cada card
+        function render() {
+            const xRight = s.beltWidth * 0.5 - s.cardWidth * 0.32;   // centro do maior card
+            const spacing = (1.12 * s.cardWidth) / (GROWTH - 1);
+            cardRefs.current.forEach((el, i) => {
+                if (!el) return;
+                const u = wrap(i + s.pos);
+                const k = u - (TOTAL - 1);          // 0 = maior card, negativo = mais longe
+                const scale = Math.pow(GROWTH, k);
+                const x = xRight - spacing * (1 - scale);
+                let opacity = 1;
+                if (k > 0) opacity = 1 - k;                    // some saindo pela direita
+                if (k < -5) opacity = Math.max(0, k + 6);      // aparece entrando pela esquerda
+                el.style.transform = `translate(-50%, -50%) translateX(${x}px) perspective(1100px) rotateY(-16deg) scale(${scale})`;
+                el.style.opacity = opacity;
+                el.style.zIndex = Math.round(u * 10);
+                el.style.pointerEvents = opacity < 0.25 ? "none" : "auto";
+            });
+        }
+
+        function tick(now) {
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            if (s.tween) {
+                const t = Math.min(1, (now - s.tween.start) / s.tween.duration);
+                s.pos = s.tween.from + (s.tween.to - s.tween.from) * (1 - Math.pow(1 - t, 3));
+                if (t >= 1) s.tween = null;
+            } else if (!reduceMotion && s.visible && !s.dragging && !s.paused && now > s.resumeAt) {
+                s.pos += SPEED * dt;
+            }
+            if (s.visible) render();
+            frame = requestAnimationFrame(tick);
+        }
+
+        // Arrastar: o movimento é ouvido na janela toda, para não perder o mouse se ele sair da esteira
+        function handlePointerMove(e) {
+            if (!s.dragging) return;
+            const dx = e.clientX - s.startX;
+            s.moved = Math.max(s.moved, Math.abs(dx));
+            s.pos = s.startPos + dx / (s.cardWidth * 0.7);
+        }
+        function handlePointerUp() {
+            if (!s.dragging) return;
+            s.dragging = false;
+            s.resumeAt = performance.now() + 1500;
+        }
+
+        measure();
+        render();
+        const resizeObserver = new ResizeObserver(() => { measure(); render(); });
+        resizeObserver.observe(belt);
+        // Só anima quando a esteira está na tela
+        const visibilityObserver = new IntersectionObserver(([entry]) => { s.visible = entry.isIntersecting; });
+        visibilityObserver.observe(belt);
+        window.addEventListener("pointermove", handlePointerMove);
+        window.addEventListener("pointerup", handlePointerUp);
+        window.addEventListener("pointercancel", handlePointerUp);
+        frame = requestAnimationFrame(tick);
+
+        return () => {
+            cancelAnimationFrame(frame);
+            resizeObserver.disconnect();
+            visibilityObserver.disconnect();
+            window.removeEventListener("pointermove", handlePointerMove);
+            window.removeEventListener("pointerup", handlePointerUp);
+            window.removeEventListener("pointercancel", handlePointerUp);
+        };
+    }, [reduceMotion]);
+
+    function handlePointerDown(e) {
+        const s = motionState.current;
+        s.dragging = true;
+        s.moved = 0;
+        s.startX = e.clientX;
+        s.startPos = s.pos;
+        s.tween = null;
+    }
+
+    // Anda um card para frente ou para trás, com uma desacelerada no fim
+    function goBy(delta) {
+        const s = motionState.current;
+        s.tween = { from: s.pos, to: Math.round(s.pos) + delta, start: performance.now(), duration: 700 };
+        s.resumeAt = performance.now() + 3200;
+    }
+
+    // Teclado: ao focar um card com Tab, a esteira traz ele para a frente
+    function handleFocus(i) {
+        const s = motionState.current;
+        let delta = (TOTAL - 2) - wrap(i + s.pos);
+        if (delta > TOTAL / 2) delta -= TOTAL;
+        if (delta < -TOTAL / 2) delta += TOTAL;
+        s.tween = { from: s.pos, to: s.pos + delta, start: performance.now(), duration: 600 };
+        s.resumeAt = performance.now() + 4000;
+    }
+
+    // Se o mouse andou mais de 6px, foi um arrasto, e não um clique
+    function handleClick(project) {
+        if (motionState.current.moved > 6) return;
+        onOpen(project);
+    }
 
     return (
-        <div ref={boxRef} className={`project-shot relative aspect-[16/10] overflow-hidden bg-bg ${scroll ? "is-scroll" : ""}`}>
-            <img
-                ref={imgRef}
-                src={src}
-                alt={alt}
-                loading="lazy"
-                className={scroll ? "w-full h-auto" : "w-full h-full object-cover object-left-top"}
-            />
-            {scroll && (
-                <span className="project-hint absolute right-2.5 bottom-2.5 items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/95 font-body text-xs font-semibold text-text shadow-[0_6px_16px_-6px_rgba(20,32,27,0.35)]">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-                        <path d="M12 5v14M6 13l6 6 6-6" />
-                    </svg>
-                    Passe o mouse
-                </span>
-            )}
-        </div>
-    );
-}
-
-// Projeto em destaque: texto e decisões técnicas à esquerda, arquitetura à direita
-function FeaturedProject({ project }) {
-    return (
-        <motion.article
-            variants={item}
-            className="grid lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] gap-9 lg:gap-14 items-start rounded-2xl bg-[#E3EEE5] px-5 py-8 sm:px-12 sm:py-12"
-        >
-            <div className="flex flex-col gap-5 min-w-0">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-                    <h3 className="font-display font-bold text-[1.7rem] sm:text-4xl leading-[1.1] tracking-[-0.025em] text-text">
-                        {project.client}
-                    </h3>
-                    {project.tags.map((t) => <Tag key={t}>{t}</Tag>)}
-                    <StatusBadge status={project.status} />
-                </div>
-
-                <p className="font-body text-[1.06rem] text-textdim leading-relaxed max-w-[56ch]">{project.solved}</p>
-
-                <div>
-                    <h4 className="font-display font-semibold text-[0.95rem] text-text mb-3">Decisões técnicas</h4>
-                    <ul className="grid gap-2.5">
-                        {project.decisions.map((d) => (
-                            <li key={d} className="relative pl-[22px] font-body text-text leading-snug">
-                                <span aria-hidden="true" className="absolute left-0.5 top-[0.45em] w-[9px] h-[9px] rounded-[3px] bg-accent" />
-                                {d}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-
-                <StackChips stack={project.stack} />
-                <ProjectLinks project={project} />
-            </div>
-
-            <div className="flex flex-col min-w-0" aria-label={`Arquitetura do sistema ${project.client}`}>
-                <h4 className="font-display font-semibold text-[0.95rem] text-text mb-3.5">Como o sistema funciona</h4>
-                {project.architecture.map((node, i) => (
-                    <div key={node.layer}>
-                        {i > 0 && (
-                            <div className={`arch-wire ${i === 2 ? "arch-wire-late" : ""} relative h-[50px] ml-[37px] border-l-2 border-dashed border-accent/40`}>
-                                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-body text-xs font-medium text-textdim">
-                                    {project.connections[i - 1]}
-                                </span>
-                            </div>
-                        )}
-                        <div className="grid grid-cols-[40px_minmax(0,1fr)_auto] gap-x-3.5 gap-y-0.5 items-center rounded-xl bg-surface px-[18px] py-4 shadow-[0_12px_28px_-18px_rgba(16,59,46,0.45)]">
-                            <span className="row-span-2 w-10 h-10 rounded-[10px] grid place-items-center bg-[#E3EEE5] text-[#165641]">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                    {LAYER_ICONS[node.icon]}
-                                </svg>
-                            </span>
-                            <b className="font-display font-semibold text-[1.05rem] tracking-[-0.02em] text-text">{node.layer}</b>
-                            <em className="col-start-3 row-start-1 row-span-2 not-italic px-2 py-1.5 rounded-full bg-[#EEF4DD] font-body text-[0.72rem] font-semibold leading-none text-[#4A6316]">
-                                {node.host}
+        <>
+            <div
+                ref={beltRef}
+                onPointerDown={handlePointerDown}
+                aria-label="Projetos. Arraste ou use as setas para navegar"
+                className="relative isolate h-[300px] md:h-[480px] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y bg-[radial-gradient(ellipse_55%_60%_at_62%_55%,rgba(31,111,84,0.16),transparent_70%)]"
+            >
+                {CARDS.map((project, i) => {
+                    const isCopy = i >= projects.length;
+                    return (
+                        <button
+                            key={i}
+                            ref={(el) => { cardRefs.current[i] = el; }}
+                            type="button"
+                            tabIndex={isCopy ? -1 : 0}
+                            aria-hidden={isCopy || undefined}
+                            aria-label={`Ver detalhes: ${project.name}`}
+                            onClick={() => handleClick(project)}
+                            onFocus={() => handleFocus(i)}
+                            className="absolute left-1/2 top-1/2 w-[var(--card-w)] aspect-[16/10] overflow-hidden rounded-2xl bg-surface text-left will-change-transform shadow-[0_0_0_1px_rgba(20,32,27,0.07),0_44px_70px_-36px_rgba(16,59,46,0.65)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-accent2"
+                        >
+                            <img
+                                src={project.gallery[0].src}
+                                alt=""
+                                draggable="false"
+                                className="w-full h-full object-cover object-top pointer-events-none"
+                            />
+                            <span className="absolute inset-0 bg-gradient-to-t from-[#0A241C]/90 via-[#0A241C]/40 via-30% to-transparent to-60% pointer-events-none" />
+                            <em className="absolute top-4 left-4 not-italic px-2.5 py-[7px] rounded-full bg-white/90 font-body text-[0.66rem] font-bold leading-none tracking-[0.12em] uppercase text-[#000]">
+                                {project.label}
                             </em>
-                            <span className="col-start-2 font-body text-sm text-textdim">{node.tech}</span>
-                            <p className="col-span-3 mt-2.5 pt-2.5 border-t border-line font-body text-sm text-[#165641]">{node.detail}</p>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </motion.article>
-    );
-}
-
-function ProjectCard({ project, onOpen }) {
-    const label = project.urlLabel ?? (project.demo ? new URL(project.demo).host : project.client);
-
-    return (
-        <motion.article
-            variants={item}
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.25 }}
-            onClick={() => onOpen(project)}
-            className="project-card cursor-pointer flex flex-col min-w-0 overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(20,32,27,0.06),0_16px_36px_-26px_rgba(16,59,46,0.4)] hover:shadow-[0_1px_2px_rgba(20,32,27,0.06),0_28px_50px_-28px_rgba(16,59,46,0.5)] transition-shadow duration-300"
-        >
-            <div className="bg-[#E9EFEA] px-3.5 pt-3.5">
-                <BrowserFrame label={label} className="rounded-t-[10px]">
-                    <ProjectShot
-                        src={project.fullImage ?? project.image}
-                        alt={`Página do projeto ${project.client}`}
-                        scroll={Boolean(project.fullImage)}
-                    />
-                </BrowserFrame>
+                            <span className="absolute left-4 right-4 bottom-3.5 md:left-[22px] md:bottom-[18px] flex flex-col gap-1.5 text-white">
+                                <b className="font-display font-bold text-[1.2rem] md:text-[1.55rem] leading-[1.1] tracking-[-0.025em]">{project.name}</b>
+                                <small className="font-body text-[0.68rem] font-semibold tracking-[0.12em] uppercase text-white/80">{project.summary}</small>
+                            </span>
+                        </button>
+                    );
+                })}
             </div>
 
-            <div className="flex flex-col flex-1 gap-3 p-5 sm:p-6">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h3 className="font-display font-bold text-[1.45rem] leading-[1.15] tracking-[-0.025em] text-text">
-                        {project.shortName ?? project.client}
-                    </h3>
-                    <StatusBadge status={project.status} />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    {project.tags.map((t) => <Tag key={t}>{t}</Tag>)}
-                </div>
-                <p className="font-body text-textdim leading-relaxed">{project.challenge}</p>
-                <StackChips stack={project.stack} />
-
-                <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line">
-                    <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1.5" onClick={(e) => e.stopPropagation()}>
-                        {project.demo && <a href={project.demo} target="_blank" rel="noreferrer" className={linkClasses}>Ver site</a>}
-                        {project.repo && <a href={project.repo} target="_blank" rel="noreferrer" className={linkClasses}>Ver código</a>}
-                        {!project.demo && !project.repo && project.post && (
-                            <a href={project.post} target="_blank" rel="noreferrer" className={linkClasses}>Post no LinkedIn</a>
-                        )}
-                    </div>
-                    <button
-                        type="button"
-                        className="mt-1.5 px-3.5 py-2.5 rounded-[10px] bg-bg font-body text-sm font-semibold text-text hover:bg-[#E3EEE5] transition-colors"
-                    >
-                        Detalhes
-                    </button>
+            <div className="max-w-6xl mx-auto px-6 sm:px-10 mt-1 flex items-center justify-between gap-4">
+                <span className="font-body text-xs font-semibold tracking-[0.24em] uppercase text-textdim">
+                    Arraste para explorar
+                </span>
+                <div className="flex gap-2.5">
+                    {[
+                        { delta: -1, label: "Projeto anterior", path: "M15 6l-6 6 6 6" },
+                        { delta: 1, label: "Próximo projeto", path: "M9 6l6 6-6 6" },
+                    ].map((arrow) => (
+                        <button
+                            key={arrow.delta}
+                            type="button"
+                            onClick={() => goBy(arrow.delta)}
+                            aria-label={arrow.label}
+                            className="group w-12 h-12 rounded-full grid place-items-center bg-surface border border-line hover:bg-accent hover:border-accent transition-colors"
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text group-hover:text-white" aria-hidden="true">
+                                <path d={arrow.path} />
+                            </svg>
+                        </button>
+                    ))}
                 </div>
             </div>
-        </motion.article>
+        </>
     );
 }
 
@@ -288,9 +225,10 @@ function ProjectModal({ project, onClose }) {
     const lenis = useLenis();
     const dialogRef = useRef(null);
     const closeButtonRef = useRef(null);
+    const [shot, setShot] = useState(0);
 
     useEffect(() => {
-        // Guarda quem tinha o foco (ex: o botão "Detalhes") pra devolver ao fechar
+        // Guarda quem tinha o foco (o card clicado) pra devolver ao fechar
         const previousFocus = document.activeElement;
         closeButtonRef.current?.focus();
 
@@ -328,11 +266,16 @@ function ProjectModal({ project, onClose }) {
             document.removeEventListener("keydown", handleKeyDown);
             lenis?.start();
             document.body.style.overflow = "";
-            previousFocus?.focus?.();
+            previousFocus?.focus?.({ preventScroll: true });
         };
     }, [lenis, onClose]);
 
-    const label = project.urlLabel ?? (project.demo ? new URL(project.demo).host : project.client);
+    const links = [
+        project.demo && { label: "Acessar projeto", href: project.demo },
+        project.repo && { label: "Ver código", href: project.repo },
+        project.post && { label: "Post no LinkedIn", href: project.post },
+    ].filter(Boolean);
+    const current = project.gallery[shot];
 
     return (
         <motion.div
@@ -346,12 +289,13 @@ function ProjectModal({ project, onClose }) {
                 ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
-                aria-label={project.client}
+                aria-label={project.name}
                 data-lenis-prevent
-                className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl bg-surface p-6 sm:p-8"
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 24 }}
+                className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto overscroll-contain rounded-[20px] bg-surface grid md:grid-cols-[1.08fr_1fr]"
+                initial={{ opacity: 0, y: 24, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 24, scale: 0.98 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                 onClick={(e) => e.stopPropagation()}
             >
                 <button
@@ -359,58 +303,108 @@ function ProjectModal({ project, onClose }) {
                     type="button"
                     onClick={onClose}
                     aria-label="Fechar"
-                    className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full bg-bg text-textdim hover:text-text hover:bg-[#E3EEE5] transition-colors"
+                    className="absolute z-10 top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full bg-bg text-textdim hover:text-text hover:bg-[#E3EEE5] transition-colors"
                 >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                         <path d="M6 6l12 12M18 6L6 18" />
                     </svg>
                 </button>
 
-                <div className="grid md:grid-cols-[1.1fr_1fr] gap-6 md:gap-8">
-                    <BrowserFrame label={label} className="rounded-[10px] self-start">
-                        {project.video ? (
-                            <video
-                                src={project.video}
-                                poster={project.image}
-                                controls
-                                playsInline
-                                preload="metadata"
-                                className="w-full h-auto"
-                            />
-                        ) : (
-                            <img
-                                src={project.image}
-                                alt={`Tela do projeto ${project.client}`}
-                                className="w-full h-auto"
-                            />
-                        )}
-                    </BrowserFrame>
-
-                    <div className="flex flex-col gap-3.5 min-w-0 md:pr-8">
-                        <div className="flex flex-wrap items-center gap-2">
-                            {project.tags.map((t) => <Tag key={t}>{t}</Tag>)}
-                            <StatusBadge status={project.status} />
+                {/* Galeria: foto grande e miniaturas */}
+                <div className="flex flex-col gap-3.5 bg-bg p-5 sm:p-6">
+                    <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-[#E3EBE4] shadow-[0_18px_40px_-26px_rgba(16,59,46,0.5)]">
+                        <img src={current.src} alt={current.alt} className="absolute inset-0 w-full h-full object-contain" />
+                    </div>
+                    {project.gallery.length > 1 && (
+                        <div className="flex flex-wrap gap-2.5">
+                            {project.gallery.map((g, i) => (
+                                <button
+                                    key={g.alt}
+                                    type="button"
+                                    onClick={() => setShot(i)}
+                                    aria-label={g.alt}
+                                    aria-current={i === shot}
+                                    className={`w-24 aspect-[16/10] overflow-hidden rounded-lg bg-[#E3EBE4] transition ${i === shot ? "opacity-100 ring-2 ring-accent" : "opacity-60 hover:opacity-100 border border-line"}`}
+                                >
+                                    <img src={g.src} alt="" className="w-full h-full object-cover object-top" />
+                                </button>
+                            ))}
                         </div>
+                    )}
+                    <ul className="flex flex-wrap gap-1.5">
+                        {project.stack.map((t) => (
+                            <li key={t} className="px-2 py-1 rounded-md bg-surface border border-line font-body text-xs font-medium text-textdim">
+                                {t}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
 
-                        <h3 className="font-display font-bold text-3xl leading-[1.1] tracking-[-0.025em] text-text">
-                            {project.client}
-                        </h3>
+                {/* Informações */}
+                <div className="flex flex-col gap-4 min-w-0 p-6 sm:p-8">
+                    <p className="pr-10 font-body text-xs font-bold tracking-[0.16em] uppercase text-accent">{project.type}</p>
+                    <h3 className="-mt-1.5 font-display font-bold text-3xl sm:text-[2.4rem] leading-[1.05] tracking-[-0.025em] text-text">
+                        {project.name}
+                    </h3>
+                    <p className="font-body text-textdim leading-relaxed">{project.lede}</p>
 
-                        <p className="font-body text-textdim leading-relaxed">{project.solved}</p>
+                    <div>
+                        <h4 className="mb-1.5 font-body text-xs font-bold tracking-[0.16em] uppercase text-textdim">O desafio</h4>
+                        <p className="font-body text-text leading-relaxed">{project.problem}</p>
+                    </div>
+                    <div>
+                        <h4 className="mb-1.5 font-body text-xs font-bold tracking-[0.16em] uppercase text-textdim">Como resolvi</h4>
+                        <p className="font-body text-text leading-relaxed">{project.solution}</p>
+                    </div>
 
-                        {project.highlights && (
-                            <ul className="space-y-2 font-body text-sm text-textdim">
-                                {project.highlights.map((h) => (
-                                    <li key={h} className="flex gap-2">
-                                        <span aria-hidden="true" className="mt-2 w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                                        {h}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+                    {project.architecture && (
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-0">
+                            {project.architecture.map((node, i) => (
+                                <div key={node.layer} className="contents">
+                                    {i > 0 && (
+                                        <svg width="22" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="self-center shrink-0 text-accent rotate-90 sm:rotate-0" aria-hidden="true">
+                                            <path d="M5 12h14M13 6l6 6-6 6" />
+                                        </svg>
+                                    )}
+                                    <div className="flex-1 min-w-0 rounded-[10px] bg-[#E3EEE5] px-3 py-2.5">
+                                        <b className="block font-display font-semibold text-sm text-text">{node.layer}</b>
+                                        <span className="block font-body text-xs text-textdim">{node.tech}</span>
+                                        <em className="not-italic font-body text-[0.7rem] font-semibold text-[#4A6316]">{node.host}</em>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
 
-                        <StackChips stack={project.stack} />
-                        <ProjectLinks project={project} />
+                    <ul className="grid gap-2.5 rounded-xl bg-bg px-4 py-3.5">
+                        {project.checks.map((c) => (
+                            <li key={c} className="flex gap-2.5 font-body text-[0.95rem] text-text">
+                                <span aria-hidden="true" className="mt-0.5 w-[18px] h-[18px] shrink-0 rounded-full bg-[#E3EEE5] grid place-items-center text-accent">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M6 12.5l4 4 8-9" />
+                                    </svg>
+                                </span>
+                                {c}
+                            </li>
+                        ))}
+                    </ul>
+
+                    {project.internal && (
+                        <p className="font-body text-sm text-textdim">Sistema de uso interno do cliente, sem acesso público.</p>
+                    )}
+
+                    <div className="mt-1 flex flex-wrap gap-2.5">
+                        {links.map((l, i) => (
+                            <a
+                                key={l.label}
+                                href={l.href}
+                                target="_blank"
+                                rel="noreferrer"
+                                className={`inline-flex items-center px-[18px] py-3 rounded-xl font-body text-sm font-semibold transition-colors ${i === 0 && links.length > 1 ? "bg-accent text-white hover:bg-[#165641]" : "bg-surface text-text border border-line hover:border-accent"}`}
+                            >
+                                {l.label}
+                            </a>
+                        ))}
                     </div>
                 </div>
             </motion.div>
@@ -425,17 +419,14 @@ const Projects = () => {
     // useCallback mantém a mesma função entre renders, senão o efeito do modal rodaria de novo
     const closeModal = useCallback(() => setSelected(null), []);
 
-    const featured = projects.find((p) => p.featured);
-    const others = projects.filter((p) => !p.featured);
-
     return (
-        <section id="projetos">
+        <section id="projetos" className="overflow-hidden py-24">
             <motion.div
                 variants={container}
                 initial="hidden"
                 whileInView="show"
-                viewport={{ once: true, amount: 0.1 }}
-                className="max-w-6xl mx-auto px-6 sm:px-10 py-24"
+                viewport={{ once: true, amount: 0.3 }}
+                className="max-w-6xl mx-auto px-6 sm:px-10"
             >
                 <motion.h2
                     variants={item}
@@ -448,19 +439,18 @@ const Projects = () => {
                     variants={item}
                     className="font-body text-textdim mt-4 max-w-xl leading-relaxed"
                 >
-                    Quatro feitos para negócios reais e um de estudo. Passe o mouse nas capas
-                    para ver a página inteira.
+                    Quatro feitos para negócios reais e um de estudo. Clique num projeto
+                    para ver as telas e o que ele resolve.
                 </motion.p>
+            </motion.div>
 
-                <div className="mt-12 flex flex-col gap-6">
-                    {featured && <FeaturedProject project={featured} />}
-
-                    <div className="grid gap-6 md:grid-cols-2">
-                        {others.map((project) => (
-                            <ProjectCard key={project.client} project={project} onOpen={setSelected} />
-                        ))}
-                    </div>
-                </div>
+            <motion.div
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.8 }}
+            >
+                <ProjectsBelt onOpen={setSelected} paused={selected !== null} />
             </motion.div>
 
             <AnimatePresence>
@@ -472,4 +462,4 @@ const Projects = () => {
     )
 }
 
-export default Projects
+export default Projects;

@@ -181,7 +181,7 @@ const Hero = () => {
         <div className="flex flex-col gap-7 min-w-0">
 
           <motion.h1 variants={item} className="font-display font-bold text-[2.6rem] sm:text-5xl lg:text-[4.3rem] leading-[1.02] tracking-[-0.025em] text-text text-balance">
-            Sistemas web completos, <span className="text-accent">do banco de dados à tela.</span>
+            Eu aposento <span className="text-accent">cadernos.</span>
           </motion.h1>
 
           <motion.div variants={item} className="flex items-center gap-3.5">
@@ -197,8 +197,7 @@ const Hero = () => {
           </motion.div>
 
           <motion.p variants={item} className="font-body text-lg text-textdim max-w-[34ch] leading-relaxed">
-            Já entreguei 4 projetos para negócios reais com React, Node.js e MySQL,
-            do levantamento com o cliente até o deploy.
+            Desenvolvo sistemas web para negócios que ainda controlam tudo no papel.
           </motion.p>
 
           <motion.div variants={item} className="flex flex-wrap gap-3">

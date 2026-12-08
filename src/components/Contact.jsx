@@ -279,9 +279,6 @@ const Contact = () => {
                                 <WhatsAppIcon size={19} />
                                 Enviar pelo WhatsApp
                             </a>
-                            <p className="font-body text-xs text-center text-white/55">
-                                Abre o WhatsApp com essa mensagem pronta. Você só confirma o envio.
-                            </p>
                         </div>
                     </motion.form>
                 </motion.div>

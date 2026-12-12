@@ -32,7 +32,7 @@ const CHANNELS = [
         icon: <WhatsAppIcon />,
     },
     {
-        // O e-mail não é link: mostra o endereço e um botão de copiar
+        // O e-mail abre como mailto: (o endereço aparece no title e no aria-label)
         type: "email",
         label: CONTACT_EMAIL,
         icon: (
@@ -116,7 +116,7 @@ const Contact = () => {
                     initial="hidden"
                     whileInView="show"
                     viewport={{ once: true, amount: 0.2 }}
-                    className="relative isolate overflow-hidden grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] rounded-[22px] sm:rounded-[28px] bg-gradient-to-br from-[#17533F] via-[#0F3A2D] to-[#0C3126] text-[#CFE3D6] shadow-[0_50px_90px_-50px_rgba(16,59,46,0.75)]"
+                    className="relative isolate overflow-hidden grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:grid-rows-[auto_1fr] rounded-[22px] sm:rounded-[28px] bg-gradient-to-br from-[#17533F] via-[#0F3A2D] to-[#0C3126] text-[#CFE3D6] shadow-[0_50px_90px_-50px_rgba(16,59,46,0.75)]"
                 >
                     {/* Brilhos do fundo: um fixo no canto e um que se move devagar */}
                     <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_0%_100%,rgba(143,179,57,0.3),transparent_50%)]" />
@@ -127,8 +127,8 @@ const Contact = () => {
                         transition={{ duration: 14, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" }}
                     />
 
-                    {/* Lado esquerdo: chamada e canais */}
-                    <div className="flex flex-col gap-[22px] min-w-0 px-[22px] py-[30px] sm:p-[52px]">
+                    {/* Chamada: no desktop fica no alto da coluna esquerda */}
+                    <div className="flex flex-col gap-[22px] min-w-0 px-[22px] pt-[30px] pb-7 sm:px-[52px] sm:pt-[52px] lg:pb-0 lg:col-start-1 lg:row-start-1">
                         <motion.p variants={item} className="self-start inline-flex items-center gap-2.5 pl-3 pr-3.5 py-[7px] rounded-full bg-accent2/15 font-body text-sm font-semibold text-[#D7EBA6]">
                             <span className="relative flex w-2 h-2">
                                 <span className="absolute inline-flex w-full h-full rounded-full bg-accent2 opacity-75 animate-ping" />
@@ -142,27 +142,31 @@ const Contact = () => {
                         </motion.h2>
 
                         <motion.p variants={item} className="font-body text-[1.05rem] leading-relaxed max-w-[40ch]">
-                            Me conta sobre a vaga ou o projeto. O jeito mais rápido é pelo WhatsApp,
-                            e respondo assim que vejo.
+                            Me conta sobre a vaga ou o projeto.
                         </motion.p>
+                    </div>
 
-                        <motion.ul variants={item} className="mt-1.5 grid gap-3">
-                            {CHANNELS.map((c) => (
-                                <li key={c.label} className="flex items-center gap-3.5 min-w-0 font-body font-medium text-white cursor-pointer">
-                                    <span className="shrink-0 w-10 h-10 rounded-full grid place-items-center bg-white/[0.08] border border-white/[0.12]">
-                                        {c.icon}
-                                    </span>
-                                    {c.type === "email" ? (
-                                        <>
-                                            <span className="break-all">{c.label}</span>
-                                        </>
-                                    ) : (
-                                        <a href={c.href} target="_blank" rel="noreferrer" className="hover:text-accent2 transition-colors">
-                                            {c.label}
+                    {/* Canais: no celular vêm depois do chat; no desktop ficam embaixo da chamada, à esquerda */}
+                    <div className="order-last lg:order-none flex flex-col gap-[22px] min-w-0 px-[22px] pt-7 pb-[30px] sm:px-[52px] sm:pb-[52px] lg:pt-7 lg:col-start-1 lg:row-start-2">
+                        {/* Canais lado a  lado: só o ícone, com o nome no aria-label e no title */}
+                        <motion.ul variants={item} className="flex flex-wrap gap-3">
+                            {CHANNELS.map((c) => {
+                                const isEmail = c.type === "email";
+                                return (
+                                    <li key={c.label}>
+                                        <a
+                                            href={isEmail ? `mailto:${CONTACT_EMAIL}` : c.href}
+                                            target={isEmail ? undefined : "_blank"}
+                                            rel="noreferrer"
+                                            aria-label={isEmail ? `Enviar e-mail para ${CONTACT_EMAIL}` : c.label}
+                                            title={c.label}
+                                            className="w-12 h-12 rounded-full grid place-items-center bg-white/[0.08] border border-white/[0.12] text-white transition duration-300 ease-out hover:-translate-y-1 hover:bg-accent2 hover:border-accent2 hover:text-[#0E2A20] hover:shadow-[0_12px_24px_-10px_rgba(143,179,57,0.65)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent2"
+                                        >
+                                            {c.icon}
                                         </a>
-                                    )}
-                                </li>
-                            ))}
+                                    </li>
+                                );
+                            })}
                         </motion.ul>
 
                         <motion.a
@@ -180,7 +184,7 @@ const Contact = () => {
                         variants={item}
                         onSubmit={handleSubmit}
                         noValidate
-                        className="flex flex-col min-w-0 overflow-hidden mx-3 mb-3 sm:mx-[18px] sm:mb-[18px] lg:m-7 lg:ml-0 rounded-[20px] sm:rounded-3xl bg-white/[0.07] ring-1 ring-inset ring-white/10"
+                        className="flex flex-col min-w-0 overflow-hidden mx-3 sm:mx-[18px] lg:m-7 lg:ml-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 rounded-[20px] sm:rounded-3xl bg-white/[0.07] ring-1 ring-inset ring-white/10"
                     >
                         <div className="flex items-center gap-3 px-5 py-4 bg-black/[0.12]">
                             <span className="relative shrink-0">

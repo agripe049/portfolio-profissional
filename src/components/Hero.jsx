@@ -42,9 +42,9 @@ const ORBIT = [
     image: barbeariaMob,
     alt: "Agenda online da Barbearia Sr. Ofrélio no celular",
     tab: "Barbearia",
-    type: "Full stack · Sistema de agendamento",
+    type: "Sistema de agendamento",
     name: "Barbearia Sr. Ofrélio",
-    sub: "Agenda online no lugar do caderno físico",
+    sub: "Agenda online com painel do barbeiro",
     left: { label: "Front-end", value: "React + Tailwind" },
     right: { label: "Back-end", value: "Node.js + MySQL" },
     url: "https://barbearia-green-iota.vercel.app/",
@@ -53,7 +53,7 @@ const ORBIT = [
     image: cineMob,
     alt: "Cine Pot no celular, com a lista de lançamentos",
     tab: "Cine Pot",
-    type: "Estudo · Consumo de API REST",
+    type: "Catálogo de filmes",
     name: "Cine Pot",
     sub: "Busca e detalhes de filmes pela API do TMDB",
     left: { label: "Front-end", value: "React + React Router" },
@@ -181,7 +181,7 @@ const Hero = () => {
         <div className="flex flex-col gap-7 min-w-0">
 
           <motion.h1 variants={item} className="font-display font-bold text-[2.6rem] sm:text-5xl lg:text-[4.3rem] leading-[1.02] tracking-[-0.025em] text-text text-balance">
-            Eu aposento <span className="text-accent">cadernos.</span>
+            Aposento o seu <span className="text-accent">caderno.</span>
           </motion.h1>
 
           <motion.div variants={item} className="flex items-center gap-3.5">

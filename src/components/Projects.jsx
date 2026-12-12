@@ -439,8 +439,8 @@ const Projects = () => {
                     variants={item}
                     className="font-body text-textdim mt-4 max-w-xl leading-relaxed"
                 >
-                    Quatro feitos para negócios reais e um de estudo. Clique num projeto
-                    para ver as telas e o que ele resolve.
+                    Alguns sistemas e sites que já fiz. O da tornearia o cliente usa até hoje.
+                    Clica em qualquer um pra ver as telas e como ele funciona.
                 </motion.p>
             </motion.div>
 

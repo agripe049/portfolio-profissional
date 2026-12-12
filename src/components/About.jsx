@@ -1,6 +1,11 @@
 import { useRef } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import perfil from '../assets/perfil.jpeg'
+import {
+    SiReact, SiJavascript, SiTailwindcss, SiFramer, SiReactrouter, SiNodedotjs, SiExpress,
+    SiJsonwebtokens, SiMysql, SiFirebase, SiGit, SiGithub, SiVercel, SiRender,
+} from 'react-icons/si'
+import { TbApi, TbChartLine, TbCloud, TbDatabase, TbLock } from 'react-icons/tb'
 
 const container = {
     hidden: {},
@@ -16,20 +21,34 @@ const item = {
 
 // Título dividido em linhas e palavras. A palavra com highlight fica verde.
 const TITLE = [
-    [{ text: "Do" }, { text: "caderno", highlight: true }, { text: "ao" }, { text: "sistema." }],
-    [{ text: "É" }, { text: "isso" }, { text: "que" }, { text: "eu" }, { text: "faço" }, { text: "desde" }, { text: "2022." }],
+    [{ text: "Quem" }, { text: "está" }, { text: "por" }, { text: "trás" }],
+    [{ text: "do" }, { text: "código.", highlight: true }],
 ];
 const TOTAL_WORDS = TITLE.flat().length;
 
 const SKILLS = [
     {
         title: "Front-end",
-        items: ["Interfaces em React e Tailwind", "Animações com Framer Motion", "Telas que funcionam do celular ao desktop"],
+        // Cada tecnologia: nome, ícone e cor da marca (algumas escurecidas para ler bem no fundo claro)
+        items: [
+            { name: "React", Icon: SiReact, color: "#149ECA" },
+            { name: "JavaScript", Icon: SiJavascript, color: "#D4B400" },
+            { name: "Tailwind CSS", Icon: SiTailwindcss, color: "#06B6D4" },
+            { name: "Framer Motion", Icon: SiFramer, color: "#0055FF" },
+            { name: "React Router", Icon: SiReactrouter, color: "#CA4245" },
+            { name: "Recharts", Icon: TbChartLine, color: "#22A3AF" },
+        ],
         icon: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16" />,
     },
     {
         title: "Back-end",
-        items: ["APIs REST com Node.js e Express", "Login com JWT e senhas com bcrypt", "Queries parametrizadas e rate limiting"],
+        items: [
+            { name: "Node.js", Icon: SiNodedotjs, color: "#5FA04E" },
+            { name: "Express", Icon: SiExpress, color: "#14201B" },
+            { name: "APIs REST", Icon: TbApi, color: "#1F6F54" },
+            { name: "JWT", Icon: SiJsonwebtokens, color: "#B530D6" },
+            { name: "bcrypt", Icon: TbLock, color: "#1F6F54" },
+        ],
         icon: (
             <>
                 <rect x="4" y="3" width="16" height="7" rx="1.5" />
@@ -40,7 +59,11 @@ const SKILLS = [
     },
     {
         title: "Dados",
-        items: ["MySQL para agenda e cadastros", "Firebase com Firestore e login", "Relatórios e gráficos com Recharts"],
+        items: [
+            { name: "MySQL", Icon: SiMysql, color: "#4479A1" },
+            { name: "Firebase", Icon: SiFirebase, color: "#F5A300" },
+            { name: "Firestore", Icon: TbDatabase, color: "#F57C00" },
+        ],
         icon: (
             <>
                 <ellipse cx="12" cy="5.5" rx="7" ry="2.5" />
@@ -49,8 +72,14 @@ const SKILLS = [
         ),
     },
     {
-        title: "Do zero ao deploy",
-        items: ["Levantamento direto com o dono", "Publicação na Vercel, Render e Aiven", "Ajustes depois que o sistema está no ar"],
+        title: "Ferramentas",
+        items: [
+            { name: "Git", Icon: SiGit, color: "#F05032" },
+            { name: "GitHub", Icon: SiGithub, color: "#181717" },
+            { name: "Vercel", Icon: SiVercel, color: "#000000" },
+            { name: "Render", Icon: SiRender, color: "#13A884" },
+            { name: "Aiven", Icon: TbCloud, color: "#FF3554" },
+        ],
         icon: (
             <>
                 <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" />
@@ -118,13 +147,12 @@ const About = () => {
                             className="flex flex-col gap-[22px]"
                         >
                             <motion.p variants={item} className="font-body text-lg text-textdim leading-relaxed max-w-[52ch]">
-                                Comecei a programar em 2022, na faculdade. Os primeiros projetos de verdade
-                                vieram de negócios do interior do Paraná: uma barbearia, uma tornearia, uma
-                                confeitaria e uma marcenaria.
+                                Comecei a programar na faculdade. Desde então fiz sistemas e sites,
+                                e um deles, o sistema de gestão de uma tornearia aqui do interior do Paraná,
+                                está em uso até hoje.
                             </motion.p>
                             <motion.p variants={item} className="font-body text-lg text-textdim leading-relaxed max-w-[52ch]">
-                                Agora busco uma vaga de desenvolvedor full stack. Enquanto isso, estou
-                                estudando Go para abrir outras frentes no back-end.
+                                Agora busco uma vaga de desenvolvedor full stack. Enquanto isso, continuo estudando e me aperfeiçoando.
                             </motion.p>
                         </motion.div>
                     </div>
@@ -157,13 +185,28 @@ const About = () => {
                     </motion.figure>
                 </div>
 
-                {/* O que eu faço */}
+                {/* Minhas skills */}
+                <motion.div
+                    variants={container}
+                    initial="hidden"
+                    whileInView="show"
+                    viewport={{ once: true, amount: 0.6 }}
+                    className="mt-20 sm:mt-28 max-w-xl"
+                >
+                    <motion.h3 variants={item} className="font-display font-bold text-3xl sm:text-4xl leading-[1.1] tracking-[-0.025em] text-text">
+                        Minhas Skills
+                    </motion.h3>
+                    <motion.p variants={item} className="mt-3 font-body text-lg text-textdim leading-relaxed">
+                        O que eu uso para tirar um projeto do papel e colocar no ar.
+                    </motion.p>
+                </motion.div>
+
                 <motion.div
                     variants={container}
                     initial="hidden"
                     whileInView="show"
                     viewport={{ once: true, amount: 0.2 }}
-                    className="mt-14 sm:mt-20 grid gap-3.5 sm:gap-[18px] sm:grid-cols-2 lg:grid-cols-4"
+                    className="mt-8 sm:mt-10 grid gap-3.5 sm:gap-[18px] sm:grid-cols-2 lg:grid-cols-4"
                 >
                     {SKILLS.map((skill) => (
                         <motion.article
@@ -178,11 +221,11 @@ const About = () => {
                                 </svg>
                             </span>
                             <h3 className="mt-2.5 font-display font-bold text-[1.3rem] leading-[1.15] text-text">{skill.title}</h3>
-                            <ul className="grid gap-2.5">
-                                {skill.items.map((t) => (
-                                    <li key={t} className="relative pl-4 font-body text-[0.95rem] leading-[1.45] text-textdim">
-                                        <span aria-hidden="true" className="absolute left-0 top-[0.6em] w-[5px] h-[5px] rounded-full bg-accent" />
-                                        {t}
+                            <ul className="flex flex-wrap gap-2">
+                                {skill.items.map(({ name, Icon, color }) => (
+                                    <li key={name} className="inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full bg-bg border border-line font-body text-sm font-medium text-textdim">
+                                        <Icon aria-hidden="true" className="w-4 h-4 shrink-0" style={{ color }} />
+                                        {name}
                                     </li>
                                 ))}
                             </ul>

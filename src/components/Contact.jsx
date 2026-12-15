@@ -32,17 +32,6 @@ const CHANNELS = [
         icon: <WhatsAppIcon />,
     },
     {
-        // O e-mail abre como mailto: (o endereço aparece no title e no aria-label)
-        type: "email",
-        label: CONTACT_EMAIL,
-        icon: (
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <path d="M3 7l9 6 9-6" />
-            </svg>
-        ),
-    },
-    {
         label: "LinkedIn",
         href: "https://www.linkedin.com/in/matheus-agripe/",
         icon: (
@@ -138,7 +127,7 @@ const Contact = () => {
                         </motion.p>
 
                         <motion.h2 variants={item} className="font-display font-bold text-[2.2rem] sm:text-5xl lg:text-[3.4rem] leading-[1.04] tracking-[-0.03em] text-white">
-                            Procurando um dev full stack? <span className="text-accent2">Vamos conversar.</span>
+                            Estou procurando minha primeira vaga <span className="text-accent2">como dev full stack.</span>
                         </motion.h2>
 
                         <motion.p variants={item} className="font-body text-[1.05rem] leading-relaxed max-w-[40ch]">
@@ -198,29 +187,6 @@ const Contact = () => {
                         </div>
 
                         {/* Balões: o meu fixo e o da pessoa, que se monta enquanto ela digita */}
-                        <div className="flex flex-col gap-2.5 px-4 sm:px-5 pt-[22px] pb-2" aria-live="polite">
-                            <motion.p
-                                initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                                viewport={{ once: true }}
-                                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                                className="self-start max-w-[86%] px-[15px] py-[11px] rounded-[18px] rounded-bl-md bg-white/[0.12] font-body text-[0.95rem] leading-[1.45] text-white"
-                            >
-                                Olá! Me conta quem é você e sobre o que quer falar.
-                            </motion.p>
-                            <motion.p
-                                initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                                viewport={{ once: true }}
-                                transition={{ duration: 0.5, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                                className="self-end max-w-[86%] px-[15px] py-[11px] rounded-[18px] rounded-br-md bg-[#E4F3C4] font-body text-[0.95rem] leading-[1.45] text-[#173A12] whitespace-pre-line break-words"
-                            >
-                                {"Olá, Matheus! Meu nome é "}
-                                {name.trim() ? name.trim() : <span className="text-[#173A12]/45">(seu nome)</span>}
-                                {`.\nAssunto: ${topic}`}
-                                {message.trim() && `\n\n${message.trim()}`}
-                            </motion.p>
-                        </div>
 
                         <div className="flex flex-col gap-2 px-4 sm:px-5 pt-2.5 pb-[22px]">
                             <label htmlFor="name" className="mt-2.5 font-body text-sm font-semibold text-white/80">Seu nome</label>
@@ -278,7 +244,7 @@ const Contact = () => {
                                 target="_blank"
                                 rel="noreferrer"
                                 onClick={handleSendClick}
-                                className="mt-3.5 flex items-center justify-center gap-2.5 px-5 py-4 rounded-full bg-accent2 font-body font-bold text-white/80 hover:bg-[#A1C44A] hover:-translate-y-0.5 transition"
+                                className="mt-3.5 flex items-center justify-center gap-2.5 px-5 py-4 rounded-full bg-[#0E2A20] font-body font-bold text-white hover:bg-accent hover:-translate-y-0.5 transition"
                             >
                                 <WhatsAppIcon size={19} />
                                 Enviar pelo WhatsApp

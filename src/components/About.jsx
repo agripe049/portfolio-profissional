@@ -118,7 +118,7 @@ const About = () => {
                     <div className="flex flex-col gap-[22px] min-w-0">
                         <h2
                             ref={titleRef}
-                            className="mb-2 font-display font-bold text-[2.3rem] sm:text-5xl lg:text-[3.9rem] leading-[1.04] tracking-[-0.03em] text-text"
+                            className="mb-2 font-display font-bold text-[2.3rem] sm:text-5xl lg:text-[3.3rem] leading-[1.04] tracking-[-0.03em] text-text"
                         >
                             {TITLE.map((line, l) => (
                                 <span key={l} className="block">
@@ -147,12 +147,12 @@ const About = () => {
                             className="flex flex-col gap-[22px]"
                         >
                             <motion.p variants={item} className="font-body text-lg text-textdim leading-relaxed max-w-[52ch]">
-                                Comecei a programar na faculdade. Desde então fiz sistemas e sites,
+                                Comecei a programar na faculdade. Desde então desenvolvo sistemas e sites,
                                 e um deles, o sistema de gestão de uma tornearia aqui do interior do Paraná,
                                 está em uso até hoje.
                             </motion.p>
                             <motion.p variants={item} className="font-body text-lg text-textdim leading-relaxed max-w-[52ch]">
-                                Agora busco uma vaga de desenvolvedor full stack. Enquanto isso, continuo estudando e me aperfeiçoando.
+                                Agora busco uma vaga de desenvolvedor full stack. Enquanto isso, continuo estudando e desenvolvendo projetos freelance.
                             </motion.p>
                         </motion.div>
                     </div>
@@ -172,7 +172,7 @@ const About = () => {
                         />
                         <figcaption className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 px-5 sm:px-[26px] pt-20 sm:pt-[90px] pb-5 sm:pb-6 bg-gradient-to-t from-[#0A241C]/95 via-[#0A241C]/70 to-transparent text-white">
                             <blockquote className="m-0 mb-3 font-body text-[1.02rem] leading-[1.45] text-white/95">
-                                “Converso direto com o dono do negócio e desenvolvo o sistema do começo ao fim.”
+                                “Acredito que antes de qualquer linha de código é fundamental entender a necessidade do negócio.”
                             </blockquote>
                             <span className="flex items-center gap-3">
                                 <i className="w-6 h-0.5 rounded-full bg-accent2" />
@@ -194,7 +194,7 @@ const About = () => {
                     className="mt-20 sm:mt-28 max-w-xl"
                 >
                     <motion.h3 variants={item} className="font-display font-bold text-3xl sm:text-4xl leading-[1.1] tracking-[-0.025em] text-text">
-                        Minhas Skills
+                        Tecnologias que utilizo
                     </motion.h3>
                     <motion.p variants={item} className="mt-3 font-body text-lg text-textdim leading-relaxed">
                         O que eu uso para tirar um projeto do papel e colocar no ar.

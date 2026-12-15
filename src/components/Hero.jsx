@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLenis } from "./SmoothScroll";
 import perfil from "../assets/perfil.jpeg";
 import barbeariaMob from "../assets/barbearia-mob.webp";
-import cineMob from "../assets/cine-mob.webp";
+import terraMob from "../assets/terra-boa-mob.webp";
 import psaMob from "../assets/psa-mob.webp";
 
 const WHATSAPP_MESSAGE = encodeURIComponent("Olá Matheus! Vi seu portfólio e gostaria de conversar.")
@@ -50,15 +50,16 @@ const ORBIT = [
     url: "https://barbearia-green-iota.vercel.app/",
   },
   {
-    image: cineMob,
-    alt: "Cine Pot no celular, com a lista de lançamentos",
-    tab: "Cine Pot",
-    type: "Catálogo de filmes",
-    name: "Cine Pot",
-    sub: "Busca e detalhes de filmes pela API do TMDB",
-    left: { label: "Front-end", value: "React + React Router" },
-    right: { label: "Dados", value: "API do TMDB" },
-    url: "https://api-filmes.vercel.app/",
+    image: terraMob,
+    alt: "Sistema de gestão da Tornearia Terra Boa no celular",
+    tab: "Tornearia",
+    type: "Sistema de gestão",
+    name: "Tornearia Terra Boa",
+    sub: "Faturamento do mês e controle de estoque",
+    left: { label: "Front-end", value: "React + Tailwind" },
+    right: { label: "Dados", value: "Firebase" },
+    // Sistema interno, sem link público: a seta leva ao post do LinkedIn
+    url: "https://lnkd.in/p/gHPwKRXB",
   },
   {
     image: psaMob,
@@ -239,7 +240,7 @@ const Hero = () => {
         {/* Órbita: a tela da frente fica grande e as outras duas giram por trás */}
         <motion.div variants={item} className={`flex flex-col min-w-0 ${paused ? "hero-paused" : ""}`}>
           <div className="flex justify-between items-baseline font-body text-xs font-medium text-textdim">
-            <span>Projetos no ar</span>
+            <span>Projetos</span>
             <span className="tabular-nums"><b className="text-text font-semibold">0{active + 1}</b> / 03</span>
           </div>
 
